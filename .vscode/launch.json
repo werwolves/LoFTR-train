@@ -1,0 +1,20 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python Debugger: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            // "program": "generate_train_data/read_depth.py",
+            // "args": ["--depth_map_dir","train_datasets/stereo/depth_maps","--normal_map_dir","train_datasets/stereo/normal_maps", "--output_dir","train_datasets/h5"],
+            "program": "generate_train_data/preprocess_scene.py",
+            "args": ["--base_path", "train_datasets", "--scene_name", "scene_hou"],
+
+            "pythonPath": "D:/anaconda/envs/eloftr_h/python.exe",
+            "console": "integratedTerminal"
+        }
+    ]
+}
