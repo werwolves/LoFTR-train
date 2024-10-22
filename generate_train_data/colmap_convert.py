@@ -104,6 +104,7 @@ if exit_code != 0:
     logging.error(f"Mapper failed with code {exit_code}. Exiting.")
     exit(exit_code)
 
+## ---------------------------------------------------------------------- step5: 文件的简单搬运 ----------------------------------------------------------------------------------
 files = os.listdir(args.source_path + "/sparse")
 os.makedirs(args.source_path + "/sparse/0", exist_ok=True)
 # Copy each file from the source directory to the destination directory 将每个文件从源目录复制到目标目录
@@ -115,7 +116,11 @@ for file in files:
     # shutil.move(source_file, destination_file)  # 复制一份保持文件结构不变，同时又符合GS的数据格式
     shutil.copy(source_file, destination_file)
 
+## --------------------------------------------------------------------- step6: 重建模型格式转换-------------------------------------------------------------------------------------------
+"""
+将重建的模型从二进制格式转换为文本格式或其他支持的格式！====> 方便用户以人类可读的方式查看和编辑 相机参数/相机位姿/三维点云 数据
 
+"""
 ### Convert .bin to .txt
 txt_convert_cmd = colmap_command + " model_converter \
     --input_path " + args.source_path + "/sparse/0 \
@@ -167,6 +172,11 @@ print("Sparse Reconstruction Done.")
 
 ### Dense Reconstruction and Depth Map Generation
 ## We will use the patch match stereo algorithm for dense reconstruction.
+## --------------------------------------------------------------------- step7: -------------------------------------------------------------------------------------------
+"""
+
+
+"""
 dense_recon_cmd = colmap_command + " patch_match_stereo \
     --workspace_path " + args.source_path + " \
     --workspace_format COLMAP" + " \
