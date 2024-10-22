@@ -18,7 +18,7 @@ n_gpus_per_node=4
 torch_num_workers=4
 batch_size=1
 pin_memory=true
-exp_name="outdoor-ot-${TRAIN_IMG_SIZE}-bs=$(($n_gpus_per_node * $n_nodes * $batch_size))"
+exp_name="configs/loftr/outdoor/loftr_ds_dense.py"
 
 python -u ./train.py \
     ${data_cfg_path} \

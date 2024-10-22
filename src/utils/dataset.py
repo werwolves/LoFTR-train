@@ -114,7 +114,7 @@ def read_megadepth_gray(path, resize=None, df=None, padding=False, augment_fn=No
     scale = torch.tensor([w/w_new, h/h_new], dtype=torch.float)
 
     if padding:  # padding
-        pad_to = max(h_new, w_new)
+        pad_to = max(h_new, w_new) # h_new=328, w_new=640
         image, mask = pad_bottom_right(image, pad_to, ret_mask=True)
     else:
         mask = None

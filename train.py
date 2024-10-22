@@ -1,4 +1,6 @@
-import math
+import math,os
+os.environ["PL_TORCH_DISTRIBUTED_BACKEND"] = "gloo"
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 import argparse
 import pprint
 from distutils.util import strtobool
@@ -22,22 +24,27 @@ import matplotlib
 matplotlib.use('Agg')
 
 loguru_logger = get_rank_zero_only_logger(loguru_logger)
+"""
 
+python train.py --gpu 1
+
+
+"""
 
 def parse_args():
     # init a costum parser which will be added into pl.Trainer parser
     # check documentation: https://pytorch-lightning.readthedocs.io/en/latest/common/trainer.html#trainer-flags
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument(
-        'data_cfg_path', type=str, help='data config path')
+        '--data_cfg_path', type=str, default='configs\data\scene_hou.py', help='data config path')
     parser.add_argument(
-        'main_cfg_path', type=str, help='main config path')
+        '--main_cfg_path', type=str, default="configs/loftr/outdoor/loftr_ds_dense.py",help='main config path')
     parser.add_argument(
-        '--exp_name', type=str, default='default_exp_name')
+        '--exp_name', type=str, default="configs/loftr/outdoor/loftr_ds_dense.py")
     parser.add_argument(
-        '--batch_size', type=int, default=4, help='batch_size per gpu')
+        '--batch_size', type=int, default=1, help='batch_size per gpu')
     parser.add_argument(
-        '--num_workers', type=int, default=4)
+        '--num_workers', type=int, default=0)
     parser.add_argument(
         '--pin_memory', type=lambda x: bool(strtobool(x)),
         nargs='?', default=True, help='whether loading data to pinned memory or not')
@@ -73,7 +80,7 @@ def main():
     
     # scale lr and warmup-step automatically
     args.gpus = _n_gpus = setup_gpus(args.gpus)
-    config.TRAINER.WORLD_SIZE = _n_gpus * args.num_nodes
+    config.TRAINER.WORLD_SIZE = max(_n_gpus * args.num_nodes ,1)
     config.TRAINER.TRUE_BATCH_SIZE = config.TRAINER.WORLD_SIZE * args.batch_size
     _scaling = config.TRAINER.TRUE_BATCH_SIZE / config.TRAINER.CANONICAL_BS
     config.TRAINER.SCALING = _scaling
