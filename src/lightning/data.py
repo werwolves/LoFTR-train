@@ -123,7 +123,7 @@ class MultiSceneDataModule(pl.LightningDataModule):
 
         if stage == 'fit':
             self.train_dataset = self._setup_dataset(
-                self.train_data_root,
+                self.train_data_root, # 
                 self.train_npz_root,
                 self.train_list_path,
                 self.train_intrinsic_path,
