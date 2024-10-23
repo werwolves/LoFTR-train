@@ -36,9 +36,9 @@ class FinePreprocess(nn.Module):
             feat1 = torch.empty(0, self.W**2, self.d_model_f, device=feat_f0.device)
             return feat0, feat1
 
-        # 1. unfold(crop) all local windows
-        feat_f0_unfold = F.unfold(feat_f0, kernel_size=(W, W), stride=stride, padding=W//2)
-        feat_f0_unfold = rearrange(feat_f0_unfold, 'n (c ww) l -> n l ww c', ww=W**2)
+        # 1. unfold(crop) all local windows ---------- feat_f0.shape = torch.Size([1, 128, 320, 320])
+        feat_f0_unfold = F.unfold(feat_f0, kernel_size=(W, W), stride=stride, padding=W//2) # torch.Size([bs=1, 一个窗口的像素数量=128*5*5=3200, 该图像可以被划分的窗口数量=6400])
+        feat_f0_unfold = rearrange(feat_f0_unfold, 'n (c ww) l -> n l ww c', ww=W**2)  # rearrange做维度重排，其中ww=W**2表示指定ww数值大小   torch.Size([1, 6400, 25, 128])
         feat_f1_unfold = F.unfold(feat_f1, kernel_size=(W, W), stride=stride, padding=W//2)
         feat_f1_unfold = rearrange(feat_f1_unfold, 'n (c ww) l -> n l ww c', ww=W**2)
 

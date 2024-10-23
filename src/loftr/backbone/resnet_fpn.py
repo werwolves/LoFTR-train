@@ -97,9 +97,9 @@ class ResNetFPN_8_2(nn.Module):
         self.in_planes = dim
         return nn.Sequential(*layers)
 
-    def forward(self, x):
+    def forward(self, x): # x.shape = torch.Size([2, 1, 640, 640])
         # ResNet Backbone
-        x0 = self.relu(self.bn1(self.conv1(x)))
+        x0 = self.relu(self.bn1(self.conv1(x))) # x0.shape = torch.Size([2, 128, 320, 320])
         x1 = self.layer1(x0)  # 1/2
         x2 = self.layer2(x1)  # 1/4
         x3 = self.layer3(x2)  # 1/8
@@ -115,7 +115,7 @@ class ResNetFPN_8_2(nn.Module):
         x1_out = self.layer1_outconv(x1)
         x1_out = self.layer1_outconv2(x1_out+x2_out_2x)
 
-        return [x3_out, x1_out]
+        return [x3_out, x1_out] # torch.Size([2, 256, 80, 80]), torch.Size([2, 128, 320, 320])
 
 
 class ResNetFPN_16_4(nn.Module):

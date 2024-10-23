@@ -1,0 +1,105 @@
+一. 信息1
+self.train_data_root      = 'train_datasets/scene_hou/train'
+									depth/   ----------> 对应的深度图 [176.h5,  177.h5， 179.h5 ]
+									images/  ----------> 训练的图像   [176.jpg, 177.jpg, 179.jpg]
+二. 信息2 (才是主角色-里面汇总了数据及标签的所有信息)
+self.train_npz_root       = 'train_datasets/scene_hou/index/scene_info'   # 这里面貌似总的信息，其中的文件信息(图像信息/深度图信息==>通过信息1/2获取)
+                                   sene_hou_train.npz     （标记1）
+								         内容： 
+										      image_paths: ['images/176.jpg', 'images/177.jpg', 'images/179.jpg']      
+										      depth_paths: ['depth/176.h5',   'depth/177.h5',   'depth/179.h5'] 
+											  intrinsics  :  浮点形数据      .shape = [图像数量=3,3,3]  # 相机的内参矩阵 3*3
+											  poses       :  浮点形数据      .shape = [图像数量=3,4,4]  # 相机拍摄该张图像的位姿矩阵 4*4
+											  pair_infos  :  列表 eg:[[array([1, 0], dtype=int64) 0.7766518038102959 None],...]
+											  
+								   sene_hou_val.npz
+								          ...
+								   sene_hou_test.npz
+								          ...
+三. 信息3										  
+self.train_list_path      = 'train_datasets/scene_hou/index/trainvaltest_list/train_list.txt'
+									内容: ["scene_hou_train", ...] （标记1）
+									      
+
+self.train_intrinsic_path = None
+
+# ---------------------------------------------------
+[
+           (idx0,idx1),            overlap_score   central_matches
+ array([array([1, 0], dtype=int64),    0.77,       		None], 			dtype=object), 
+ array([array([1, 2], dtype=int64),    1.0,        		None], 			dtype=object), 
+ array([array([0, 2], dtype=int64),    1.0,        		None], 			dtype=object), 
+ array([array([2, 0], dtype=int64),    0.84,       		None], 			dtype=object), 
+ array([array([2, 1], dtype=int64),    0.71,       		None], 			dtype=object)
+ ]
+ 
+ 
+image0, mask0, scale0 = read_megadepth_gray(
+            img_name0, 		 #  'train_datasets/scene_hou/test\\images\\177.jpg'
+			self.img_resize, #  640
+			self.df,         #  8
+			self.img_padding,#  True 
+			None)
+########################### ----------------------------------------------------------- MegaDepth ----------------------------------------------			
+	    {    
+			'image0': image0,  # (1, h, w)
+            'depth0': depth0,  # (h, w)
+            'image1': image1,
+            'depth1': depth1,
+            'T_0to1': T_0to1,  # (4, 4) 表示相机 从 位姿0 --> 位姿1 的变换矩阵
+            'T_1to0': T_1to0,  # (4, 4) 表示相机 从 位姿1 --> 位姿0 的变换矩阵 也就是 T_0to1 的逆矩阵!!!
+            'K0': K_0,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
+            'K1': K_1,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
+            'scale0': scale0,  # [scale_w, scale_h] 真正的图像区域 缩放的比例
+            'scale1': scale1,
+            'dataset_name': 'MegaDepth',
+            'scene_id': self.scene_id, # 'train_datasets/scene_hou/index/scene_info/scene_hou_train'
+            'pair_id': idx,  # 0 
+            'pair_names': (self.scene_info['image_paths'][idx0], self.scene_info['image_paths'][idx1]),  # ('images\\177.jpg', 'images\\176.jpg')		
+			'mask0': .shape=(80,80),
+			'mask1': .shape=(80,80)
+		}	
+########################## ------------------------------------------------------------ 模型 forward ------------------------------------------
+
+feat_c0, feat_c1 = self.loftr_coarse(feat_c0, 
+									 feat_c1,
+									 mask_c0,
+									 mask_c1
+									)
+
+
+
+
+
+
+
+		
+		
+		
+		
+		
+		
+########################### ----------------------------------------------------------- 课外知识 -----------------------------------------------			
+			
+############### 相机的内参矩阵 3*3
+array([[19109.949584082886, 0.0, 1222.0],
+       [0.0, 38333.40838616887, 630.0],
+       [0.0, 0.0, 1.0]], dtype=object)
+| Fx  0   Cx | 
+| 0   Fy  Cy |
+| 0   0    1 |  
+其中: Fx和Fy是相机在X轴和Y轴方向上的焦距
+      Cx和Cy是主点坐标(通常是图像的中心点)
+############### 相机的位姿矩阵（拍下某张图像时, 对应的拍摄角度的表示方法） 4*4
+| R11 R12 R13 Tx |
+| R21 R22 R23 Ty |
+| R31 R32 R33 Tz |
+|  0   0   0   1 |
+R11 R12 R13 是旋转矩阵的第一行，表示世界坐标系的X轴在相机坐标系中的分量。
+R21 R22 R23 是旋转矩阵的第二行，表示世界坐标系的Y轴在相机坐标系中的分量。
+R31 R32 R33 是旋转矩阵的第三行，表示世界坐标系的Z轴在相机坐标系中的分量。
+Tx  Ty  Tz  是平移向量的分量，  表示相机坐标系的原点相对于世界坐标系的位置。
+
+
+
+

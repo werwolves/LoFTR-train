@@ -42,14 +42,14 @@ def imread_gray(path, augment_fn=None, client=SCANNET_CLIENT):
     if str(path).startswith('s3://'):
         image = load_array_from_s3(str(path), client, cv_type)
     else:
-        image = cv2.imread(str(path), cv_type)
+        image = cv2.imread(str(path), cv_type) # cv_type=0, 相当于读取的是 灰度图像
 
-    if augment_fn is not None:
+    if augment_fn is not None: # 
         image = cv2.imread(str(path), cv2.IMREAD_COLOR)
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         image = augment_fn(image)
         image = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
-    return image  # (h, w)
+    return image  # (h=1260, w=2444)
 
 
 def get_resized_wh(w, h, resize=None):
@@ -72,7 +72,7 @@ def get_divisible_wh(w, h, df=None):
 def pad_bottom_right(inp, pad_size, ret_mask=False):
     assert isinstance(pad_size, int) and pad_size >= max(inp.shape[-2:]), f"{pad_size} < {max(inp.shape[-2:])}"
     mask = None
-    if inp.ndim == 2:
+    if inp.ndim == 2: # go this way!!!
         padded = np.zeros((pad_size, pad_size), dtype=inp.dtype)
         padded[:inp.shape[0], :inp.shape[1]] = inp
         if ret_mask:
@@ -103,19 +103,19 @@ def read_megadepth_gray(path, resize=None, df=None, padding=False, augment_fn=No
         scale (torch.tensor): [w/w_new, h/h_new]        
     """
     # read image
-    image = imread_gray(path, augment_fn, client=MEGADEPTH_CLIENT)
+    image = imread_gray(path, augment_fn, client=MEGADEPTH_CLIENT) # 通过opencv读取灰度图
 
     # resize image
     w, h = image.shape[1], image.shape[0]
-    w_new, h_new = get_resized_wh(w, h, resize)
-    w_new, h_new = get_divisible_wh(w_new, h_new, df)
+    w_new, h_new = get_resized_wh(w, h, resize) # 将 图像的最长边 resize到 （resize=640）， 最单边跟着缩放 ===> 保持原始的长宽比
+    w_new, h_new = get_divisible_wh(w_new, h_new, df) # 将 w_new, h_new 都变为 能被(df=8) 整除的大小!!!!
 
-    image = cv2.resize(image, (w_new, h_new))
-    scale = torch.tensor([w/w_new, h/h_new], dtype=torch.float)
+    image = cv2.resize(image, (w_new, h_new)) # (640, 328)
+    scale = torch.tensor([w/w_new, h/h_new], dtype=torch.float) # tensor([3.8187, 3.8415])
 
-    if padding:  # padding
+    if padding:  # go this way！！！
         pad_to = max(h_new, w_new) # h_new=328, w_new=640
-        image, mask = pad_bottom_right(image, pad_to, ret_mask=True)
+        image, mask = pad_bottom_right(image, pad_to, ret_mask=True)  # 将图像 由原来的 （640，328）放置在 （640，640）黑色背景的左上位置， mask中有真实图像的位置处为True， padding的位置为False
     else:
         mask = None
 
@@ -128,9 +128,9 @@ def read_megadepth_gray(path, resize=None, df=None, padding=False, augment_fn=No
 def read_megadepth_depth(path, pad_to=None):
     if str(path).startswith('s3://'):
         depth = load_array_from_s3(path, MEGADEPTH_CLIENT, None, use_h5py=True)
-    else:
-        depth = np.array(h5py.File(path, 'r')['depth'])
-    if pad_to is not None:
+    else: # go this way!!!
+        depth = np.array(h5py.File(path, 'r')['depth'])     # depth.shape = (1260, 2444)
+    if pad_to is not None: # go this way!!!
         depth, _ = pad_bottom_right(depth, pad_to, ret_mask=False)
     depth = torch.from_numpy(depth).float()  # (h, w)
     return depth

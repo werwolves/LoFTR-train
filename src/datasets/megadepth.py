@@ -69,8 +69,8 @@ class MegaDepthDataset(Dataset):
         (idx0, idx1), overlap_score, central_matches = self.pair_infos[idx]
 
         # read grayscale image and mask. (1, h, w) and (h, w)
-        img_name0 = osp.join(self.root_dir, self.scene_info['image_paths'][idx0])
-        img_name1 = osp.join(self.root_dir, self.scene_info['image_paths'][idx1])
+        img_name0 = osp.join(self.root_dir, self.scene_info['image_paths'][idx0]) #  'train_datasets/scene_hou/test\\images\\177.jpg'
+        img_name1 = osp.join(self.root_dir, self.scene_info['image_paths'][idx1]) #  'train_datasets/scene_hou/test\\images\\176.jpg'
         
         # TODO: Support augmentation & handle seeds for each worker correctly.
         image0, mask0, scale0 = read_megadepth_gray(
@@ -89,11 +89,11 @@ class MegaDepthDataset(Dataset):
         else:
             depth0 = depth1 = torch.tensor([])
 
-        # read intrinsics of original size
-        K_0 = torch.tensor(self.scene_info['intrinsics'][idx0].copy().astype(float), dtype=torch.float).reshape(3, 3)
-        K_1 = torch.tensor(self.scene_info['intrinsics'][idx1].copy().astype(float), dtype=torch.float).reshape(3, 3)
+        # read intrinsics of original size ----> 相机的内参 矩阵   .shape=[3,3]
+        K_0 = torch.tensor(self.scene_info['intrinsics'][idx0].copy().astype(float), dtype=torch.float).reshape(3, 3) # 图像1，对应拍摄相机的内参矩阵 ---- 同一个相机拍出来的图像其内参矩阵当然相同了
+        K_1 = torch.tensor(self.scene_info['intrinsics'][idx1].copy().astype(float), dtype=torch.float).reshape(3, 3) # 图像2，对应拍摄相机的内参矩阵
 
-        # read and compute relative poses
+        # read and compute relative poses ----> 相机此时的位姿矩阵 .shape=[4,4]
         T0 = self.scene_info['poses'][idx0].astype(float)
         T1 = self.scene_info['poses'][idx1].astype(float)
         T_0to1 = torch.tensor(np.matmul(T1, np.linalg.inv(T0)), dtype=torch.float)[:4, :4]  # (4, 4)
@@ -104,25 +104,25 @@ class MegaDepthDataset(Dataset):
             'depth0': depth0,  # (h, w)
             'image1': image1,
             'depth1': depth1,
-            'T_0to1': T_0to1,  # (4, 4)
-            'T_1to0': T_1to0,
-            'K0': K_0,  # (3, 3)
-            'K1': K_1,
-            'scale0': scale0,  # [scale_w, scale_h]
+            'T_0to1': T_0to1,  # (4, 4) 表示相机 从 位姿0 --> 位姿1 的变换矩阵
+            'T_1to0': T_1to0,  # (4, 4) 表示相机 从 位姿1 --> 位姿0 的变换矩阵 也就是 T_0to1 的逆矩阵!!!
+            'K0': K_0,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
+            'K1': K_1,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
+            'scale0': scale0,  # [scale_w, scale_h] 真正的图像区域 缩放的比例
             'scale1': scale1,
             'dataset_name': 'MegaDepth',
-            'scene_id': self.scene_id,
-            'pair_id': idx,
-            'pair_names': (self.scene_info['image_paths'][idx0], self.scene_info['image_paths'][idx1]),
+            'scene_id': self.scene_id, # 'train_datasets/scene_hou/index/scene_info/scene_hou_train'
+            'pair_id': idx,  # 0 
+            'pair_names': (self.scene_info['image_paths'][idx0], self.scene_info['image_paths'][idx1]),  # ('images\\177.jpg', 'images\\176.jpg')
         }
 
         # for LoFTR training
         if mask0 is not None:  # img_padding is True
-            if self.coarse_scale:
+            if self.coarse_scale: # 1/8=0.125
                 [ts_mask_0, ts_mask_1] = F.interpolate(torch.stack([mask0, mask1], dim=0)[None].float(),
                                                        scale_factor=self.coarse_scale,
                                                        mode='nearest',
                                                        recompute_scale_factor=False)[0].bool()
-            data.update({'mask0': ts_mask_0, 'mask1': ts_mask_1})
+            data.update({'mask0': ts_mask_0, 'mask1': ts_mask_1})  # mask0.shape = mask1.shape = [80, 80]
 
         return data

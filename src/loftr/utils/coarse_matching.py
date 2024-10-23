@@ -165,14 +165,14 @@ class CoarseMatching(nn.Module):
                 'mconf' (torch.Tensor): [M]}
         """
         axes_lengths = {
-            'h0c': data['hw0_c'][0],
-            'w0c': data['hw0_c'][1],
-            'h1c': data['hw1_c'][0],
-            'w1c': data['hw1_c'][1]
+            'h0c': data['hw0_c'][0], # 80
+            'w0c': data['hw0_c'][1], # 80
+            'h1c': data['hw1_c'][0], # 80
+            'w1c': data['hw1_c'][1]  # 80
         }
         _device = conf_matrix.device
         # 1. confidence thresholding
-        mask = conf_matrix > self.thr
+        mask = conf_matrix > self.thr  # mask.shape=torch.Size([1, 6400, 6400])  ---TODO: 明天从这里接着分析!!!!!
         mask = rearrange(mask, 'b (h0c w0c) (h1c w1c) -> b h0c w0c h1c w1c',
                          **axes_lengths)
         if 'mask0' not in data:

@@ -17,7 +17,7 @@ class LoFTR(nn.Module):
 
         # Modules
         self.backbone = build_backbone(config)
-        self.pos_encoding = PositionEncodingSine(
+        self.pos_encoding = PositionEncodingSine(   # 2d 图像位置编码 野的很!!!
             config['coarse']['d_model'],
             temp_bug_fix=config['coarse']['temp_bug_fix'])
         self.loftr_coarse = LocalFeatureTransformer(config['coarse'])
@@ -38,12 +38,12 @@ class LoFTR(nn.Module):
         """
         # 1. Local Feature CNN
         data.update({
-            'bs': data['image0'].size(0),
+            'bs': data['image0'].size(0), # 1
             'hw0_i': data['image0'].shape[2:], 'hw1_i': data['image1'].shape[2:]
         })
 
-        if data['hw0_i'] == data['hw1_i']:  # faster & better BN convergence
-            feats_c, feats_f = self.backbone(torch.cat([data['image0'], data['image1']], dim=0))
+        if data['hw0_i'] == data['hw1_i']:  # faster & better BN convergence  一般情况下都会走该分支
+            feats_c, feats_f = self.backbone(torch.cat([data['image0'], data['image1']], dim=0))  # torch.Size([2, 256, 80, 80]),  torch.Size([2, 128, 320, 320])
             (feat_c0, feat_c1), (feat_f0, feat_f1) = feats_c.split(data['bs']), feats_f.split(data['bs'])
         else:  # handle different input shapes
             (feat_c0, feat_f0), (feat_c1, feat_f1) = self.backbone(data['image0']), self.backbone(data['image1'])
@@ -55,11 +55,11 @@ class LoFTR(nn.Module):
 
         # 2. coarse-level loftr module
         # add featmap with positional encoding, then flatten it to sequence [N, HW, C]
-        feat_c0 = rearrange(self.pos_encoding(feat_c0), 'n c h w -> n (h w) c')
+        feat_c0 = rearrange(self.pos_encoding(feat_c0), 'n c h w -> n (h w) c') # torch.Size([1, 256, 80, 80]) -->self.pos_encoding(feat_c0).shape =torch.Size([1, 256, 80, 80]) ====>  torch.Size([1, 80*80=6400, 256])
         feat_c1 = rearrange(self.pos_encoding(feat_c1), 'n c h w -> n (h w) c')
 
         mask_c0 = mask_c1 = None  # mask is useful in training
-        if 'mask0' in data:
+        if 'mask0' in data: # data['mask0'].shape = [1,80,80]
             mask_c0, mask_c1 = data['mask0'].flatten(-2), data['mask1'].flatten(-2)
         feat_c0, feat_c1 = self.loftr_coarse(feat_c0, feat_c1, mask_c0, mask_c1)
 
