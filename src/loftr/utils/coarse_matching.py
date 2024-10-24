@@ -25,18 +25,18 @@ def mask_border(m, b: int, v):
     m[:, :, :, :, -b:] = v
 
 
-def mask_border_with_padding(m, bd, v, p_m0, p_m1):
-    if bd <= 0:
+def mask_border_with_padding(m, bd, v, p_m0, p_m1):  # 在 mask(m)上的真实图像区域 外侧内部 加上 一圈宽度为2 以外的地方的下个像素设置为 v（false）
+    if bd <= 0:                                      #  这里的 m 是一个 阈值图
         return
 
-    m[:, :bd] = v
-    m[:, :, :bd] = v
-    m[:, :, :, :bd] = v
-    m[:, :, :, :, :bd] = v
-
-    h0s, w0s = p_m0.sum(1).max(-1)[0].int(), p_m0.sum(-1).max(-1)[0].int()
-    h1s, w1s = p_m1.sum(1).max(-1)[0].int(), p_m1.sum(-1).max(-1)[0].int()
-    for b_idx, (h0, w0, h1, w1) in enumerate(zip(h0s, w0s, h1s, w1s)):
+    m[:, :bd] = v           # 对第1个mask的 top 上bd=2 处的像素 设置为 False
+    m[:, :, :bd] = v        # 对第1个mask的 left 上bd=2 处的像素 设置为 False
+    m[:, :, :, :bd] = v     # 对第2个mask的 top 上bd=2 处的像素 设置为 Fals
+    m[:, :, :, :, :bd] = v  # 对第2个mask的 left 上bd=2 处的像素 设置为 False
+    #                  
+    h0s, w0s = p_m0.sum(1).max(-1)[0].int(), p_m0.sum(-1).max(-1)[0].int()  # 41, 80
+    h1s, w1s = p_m1.sum(1).max(-1)[0].int(), p_m1.sum(-1).max(-1)[0].int()  # 41, 80
+    for b_idx, (h0, w0, h1, w1) in enumerate(zip(h0s, w0s, h1s, w1s)): # 其中的b_idx 为 batch_size
         m[b_idx, h0 - bd:] = v
         m[b_idx, :, w0 - bd:] = v
         m[b_idx, :, :, h1 - bd:] = v
@@ -46,9 +46,9 @@ def mask_border_with_padding(m, bd, v, p_m0, p_m1):
 def compute_max_candidates(p_m0, p_m1):
     """Compute the max candidates of all pairs within a batch
     
-    Args:
-        p_m0, p_m1 (torch.Tensor): padded masks
-    """
+    Args: 
+        p_m0, p_m1 (torch.Tensor): padded masks    p_m0.shape=p_m1.shape=(1,80,80)
+    """#        
     h0s, w0s = p_m0.sum(1).max(-1)[0], p_m0.sum(-1).max(-1)[0]
     h1s, w1s = p_m1.sum(1).max(-1)[0], p_m1.sum(-1).max(-1)[0]
     max_cand = torch.sum(
@@ -173,27 +173,27 @@ class CoarseMatching(nn.Module):
         _device = conf_matrix.device
         # 1. confidence thresholding
         mask = conf_matrix > self.thr  # mask.shape=torch.Size([1, 6400, 6400])  ---TODO: 明天从这里接着分析!!!!!
-        mask = rearrange(mask, 'b (h0c w0c) (h1c w1c) -> b h0c w0c h1c w1c',
+        mask = rearrange(mask, 'b (h0c w0c) (h1c w1c) -> b h0c w0c h1c w1c', # torch.Size([ba=1, 80, 80, 80, 80])
                          **axes_lengths)
         if 'mask0' not in data:
             mask_border(mask, self.border_rm, False)
         else:
-            mask_border_with_padding(mask, self.border_rm, False,
-                                     data['mask0'], data['mask1'])
-        mask = rearrange(mask, 'b h0c w0c h1c w1c -> b (h0c w0c) (h1c w1c)',
+            mask_border_with_padding(mask, self.border_rm, False, # 2
+                                     data['mask0'], data['mask1'])    
+        mask = rearrange(mask, 'b h0c w0c h1c w1c -> b (h0c w0c) (h1c w1c)',  # mask.shape=[1,6400,6400]
                          **axes_lengths)
 
-        # 2. mutual nearest
+        # 2. mutual nearest   这个就是互为最近邻(分别从每一张图，都认为该点与另一幅图的某点相似)     mask.shape=(1,6400,6400)
         mask = mask \
             * (conf_matrix == conf_matrix.max(dim=2, keepdim=True)[0]) \
             * (conf_matrix == conf_matrix.max(dim=1, keepdim=True)[0])
 
         # 3. find all valid coarse matches
         # this only works when at most one `True` in each row
-        mask_v, all_j_ids = mask.max(dim=2)
-        b_ids, i_ids = torch.where(mask_v)
+        mask_v, all_j_ids = mask.max(dim=2) # mask_v.shape=(1,6400),  all_j_ids.shape=(1,6400)  # 第一幅上可能的关键点
+        b_ids, i_ids = torch.where(mask_v) # b_ids.shape=[8], i_ids.shape=[8] ------------------>清除掉无效区域 第一幅上的可能关键点
         j_ids = all_j_ids[b_ids, i_ids]
-        mconf = conf_matrix[b_ids, i_ids, j_ids]
+        mconf = conf_matrix[b_ids, i_ids, j_ids] # torch.Size([8]) 也就是说找到了8个关键点可以相互匹配
 
         # 4. Random sampling of training samples for fine-level LoFTR
         # (optional) pad samples with gt coarse-level matches

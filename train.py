@@ -28,7 +28,6 @@ loguru_logger = get_rank_zero_only_logger(loguru_logger)
 
 python train.py --gpu 1
 
-
 """
 
 def parse_args():

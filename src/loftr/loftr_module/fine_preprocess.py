@@ -26,7 +26,7 @@ class FinePreprocess(nn.Module):
             if p.dim() > 1:
                 nn.init.kaiming_normal_(p, mode="fan_out", nonlinearity="relu")
 
-    def forward(self, feat_f0, feat_f1, feat_c0, feat_c1, data):
+    def forward(self, feat_f0, feat_f1, feat_c0, feat_c1, data):  # feat_c0.shape=feat_c1.shape=
         W = self.W
         stride = data['hw0_f'][0] // data['hw0_c'][0]
 
@@ -35,16 +35,16 @@ class FinePreprocess(nn.Module):
             feat0 = torch.empty(0, self.W**2, self.d_model_f, device=feat_f0.device)
             feat1 = torch.empty(0, self.W**2, self.d_model_f, device=feat_f0.device)
             return feat0, feat1
-
-        # 1. unfold(crop) all local windows ---------- feat_f0.shape = torch.Size([1, 128, 320, 320])
+        # ------------------------------------------------------------------------- 2倍下采样的特征图 --------------------------------------------------------
+        # 1. unfold(crop) all local windows ---------- feat_f0.shape = torch.Size([1, 128, 320, 320]) 
         feat_f0_unfold = F.unfold(feat_f0, kernel_size=(W, W), stride=stride, padding=W//2) # torch.Size([bs=1, 一个窗口的像素数量=128*5*5=3200, 该图像可以被划分的窗口数量=6400])
-        feat_f0_unfold = rearrange(feat_f0_unfold, 'n (c ww) l -> n l ww c', ww=W**2)  # rearrange做维度重排，其中ww=W**2表示指定ww数值大小   torch.Size([1, 6400, 25, 128])
+        feat_f0_unfold = rearrange(feat_f0_unfold, 'n (c ww) l -> n l ww c', ww=W**2)  # rearrange做维度重排，其中ww=W**2表示指定ww数值大小   torch.Size([batch=1, 窗口数量=6400, 窗口大小=25, 每个窗口的层数=128])
         feat_f1_unfold = F.unfold(feat_f1, kernel_size=(W, W), stride=stride, padding=W//2)
         feat_f1_unfold = rearrange(feat_f1_unfold, 'n (c ww) l -> n l ww c', ww=W**2)
 
-        # 2. select only the predicted matches
-        feat_f0_unfold = feat_f0_unfold[data['b_ids'], data['i_ids']]  # [n, ww, cf]
-        feat_f1_unfold = feat_f1_unfold[data['b_ids'], data['j_ids']]
+        # 2. select only the predicted matches 984       984
+        feat_f0_unfold = feat_f0_unfold[data['b_ids'], data['i_ids']]  # [n, ww, cf] ========> torch.Size([窗口的index=984, 窗口大小=25, 每个窗口的层数=128])
+        feat_f1_unfold = feat_f1_unfold[data['b_ids'], data['j_ids']]  # ====================> torch.Size([984, 25, 128])
 
         # option: use coarse-level loftr feature as context: concat and linear
         if self.cat_c_feat:
@@ -56,4 +56,4 @@ class FinePreprocess(nn.Module):
             ], -1))
             feat_f0_unfold, feat_f1_unfold = torch.chunk(feat_cf_win, 2, dim=0)
 
-        return feat_f0_unfold, feat_f1_unfold
+        return feat_f0_unfold, feat_f1_unfold # torch.Size([984, 25, 128]), torch.Size([984, 25, 128])

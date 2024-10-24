@@ -69,6 +69,6 @@ class FineMatching(nn.Module):
         mkpts1_f = data['mkpts1_c'] + (coords_normed * (W // 2) * scale1)[:len(data['mconf'])]
 
         data.update({
-            "mkpts0_f": mkpts0_f,
-            "mkpts1_f": mkpts1_f
+            "mkpts0_f": mkpts0_f, # .shape=[14,2]
+            "mkpts1_f": mkpts1_f  # .shape=[14,2]
         })

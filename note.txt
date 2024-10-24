@@ -42,10 +42,21 @@ image0, mask0, scale0 = read_megadepth_gray(
 			None)
 ########################### ----------------------------------------------------------- MegaDepth ----------------------------------------------			
 	    {    
-			'image0': image0,  # (1, h, w)
-            'depth0': depth0,  # (h, w)
+			'image0': image0,  # (1, h=640, w=640)
+			'hw0_i': (640,640) # image0的尺寸
+            'depth0': depth0,  # (h=4000, w=4000)
             'image1': image1,
-            'depth1': depth1,
+			'hw1_i': (640,640) # image1的尺寸
+            'depth1': depth1,						
+			
+			'hw0_c': (80,80) # image0 8倍下采样的特征图尺寸
+			'hw1_c': (80,80) # image1 8倍下采样的特征图尺寸
+			
+			'hw0_f': (320,320) # image0 2倍下采样的特征图尺寸
+			'hw1_f': (320,320) # image1 2倍下采样的特征图尺寸
+			
+			'conf_matrix': (bs=1,6400,6400), # image0 与 image1特征图间的 “像素点乘得分”
+			
             'T_0to1': T_0to1,  # (4, 4) 表示相机 从 位姿0 --> 位姿1 的变换矩阵
             'T_1to0': T_1to0,  # (4, 4) 表示相机 从 位姿1 --> 位姿0 的变换矩阵 也就是 T_0to1 的逆矩阵!!!
             'K0': K_0,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
@@ -56,22 +67,49 @@ image0, mask0, scale0 = read_megadepth_gray(
             'scene_id': self.scene_id, # 'train_datasets/scene_hou/index/scene_info/scene_hou_train'
             'pair_id': idx,  # 0 
             'pair_names': (self.scene_info['image_paths'][idx0], self.scene_info['image_paths'][idx1]),  # ('images\\177.jpg', 'images\\176.jpg')		
-			'mask0': .shape=(80,80),
+			'mask0': .shape=(80,80),  # 640/8=80
 			'mask1': .shape=(80,80)
 		}	
 ########################## ------------------------------------------------------------ 模型 forward ------------------------------------------
+# --------------------------step1:------------backbone input.shape=[2,1,640,640]
+feats_c, feats_f = self.backbone(torch.cat([data['image0'], data['image1']], dim=0))  # torch.Size([2, 256, 80, 80]),  torch.Size([2, 128, 320, 320])
+(feat_c0, feat_c1), (feat_f0, feat_f1) = feats_c.split(data['bs']=1), feats_f.split(data['bs']=1)
 
-feat_c0, feat_c1 = self.loftr_coarse(feat_c0, 
-									 feat_c1,
-									 mask_c0,
-									 mask_c1
-									)
+feat_c0.shape = [1, 256, 80, 80]    # 下采样 8倍
+feat_c1.shape = [1, 256, 80, 80]    # 下采样 8倍
+feat_f0.shape = [1, 128, 320, 320]  # 下采样 2倍
+feat_f1.shape = [1, 128, 320, 320]  # 下采样 2倍
 
+-----------------------------step2:-----------粗糙的特征提取-----------------------------------------------------
+(1,6400,256),  (1,6400,256)
+feat_c0,         feat_c1     =   self.loftr_coarse(  feat_c0,  # torch.Size([bs=1, seq_l=w*h=80*80=6400, channel=256])
+													 feat_c1,  # torch.Size([bs=1, seq_l=w*h=80*80=6400, channel=256])
+													 mask_c0,  # torch.Size([bs=1, seq_l=w*h=6400])
+													 mask_c1   # torch.Size([bs=1, seq_l=w*h=6400])
+													)
+------------------------------step3:------------ 特征匹配---------------------------------------------------------- 
+(1,6400,6400)      每个特征图上有6400个点，每个点有256维度， 该操作是，计算2个特征图沿通道维度256上的点积
+ sim_matrix    =   torch.einsum("nlc,nsc->nls", feat_c0, feat_c1) / self.temperature
+ conf_matrix = F.softmax(sim_matrix, 1) * F.softmax(sim_matrix, 2)
+ 相当于获取 特征图上没一点是否相似的得分
+ #### 第一遍分析居然忘记了这段代码
+ get_coarse_match(conf_matrix, data)
+ mask = conf_matrix > self.thr ===》 经过shape重塑 ===》.shape=torch.Size([bs=1, 80, 80, 80, 80])
+ mask_border_with_padding(mask,          # .shape=[bs=1, 80, 80, 80, 80]
+						 self.border_rm, # 2
+						 False,
+						 data['mask0'],  # 第一张图像 .shape=[bs=1,h=80,w=80]
+						 data['mask1']   # 第二张图像 .shape=[bs=1,h=80,w=80]
+						 )
+ 
+ 
 
-
-
-
-
+------------------------------step4:-----------细粒度优化
+ feat_f0_unfold, feat_f1_unfold = self.fine_preprocess(feat_f0,  # [1, 128, 320, 320]  下采样2倍的特征图
+														feat_f1, # [1, 128, 320, 320]
+														feat_c0, # [1, 6400, 256]  下采样8倍的特征图==>且经过 transformer 做个特征重组的  
+														feat_c1, # [1, 6400, 256]
+														data)
 
 		
 		
