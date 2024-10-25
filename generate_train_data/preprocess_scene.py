@@ -96,7 +96,7 @@ for idx, (image, points) in tqdm(enumerate(zip(raw[:: 2], raw[1 :: 2])), total=l
     n_points3D.append(len(current_points3D_id_to_2D))
 n_images = len(image_names)
 
-# Image and depthmaps paths
+# Image and depthmaps paths    获取 train_datasets/depth 与 train_datasets/images 下的所有文件的路径
 image_paths = []
 depth_paths = []
 for image_name in tqdm(image_names, total=len(image_names), desc="Image and depthmaps paths"):
@@ -133,7 +133,7 @@ for idx, image_name in tqdm(enumerate(image_names), total=len(image_names), desc
         principal_axis.append([0, 0, 0])
         points3D_id_to_ndepth.append({})
         continue
-    image_intrinsics = camera_intrinsics[camera[idx]]
+    image_intrinsics = camera_intrinsics[camera[idx]]  # 相机的内参 参数
     K = np.zeros([3, 3])
     K[0, 0] = image_intrinsics[2]
     K[0, 2] = image_intrinsics[4]
@@ -142,7 +142,7 @@ for idx, image_name in tqdm(enumerate(image_names), total=len(image_names), desc
     K[2, 2] = 1
     intrinsics.append(K)
 
-    image_pose = raw_pose[idx]
+    image_pose = raw_pose[idx]   # 相机的位姿信息
     qvec = image_pose[: 4]
     qvec = qvec / np.linalg.norm(qvec)
     w, x, y, z = qvec

@@ -133,7 +133,7 @@ if exit_code != 0:
     exit(exit_code)
 
 
-if(args.resize):
+if(args.resize):  # can't go thsi way！！！
     print("Copying and resizing...")
 
     # Resize images.

@@ -103,10 +103,10 @@ def write_array(array, path):
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "-d", "--depth_map_dir", default="../train_datasets/stereo/depth_map",help="path to depth map dir", type=str,
+        "-d", "--depth_map_dir", default="../train_datasets/stereo/depth_map",help="path to depth map dir", type=str,     # 来自稠密重建的结果
     )
     parser.add_argument(
-        "-n", "--normal_map_dir",default="../train_datasets/stereo/normal_maps", help="path to normal map dir", type=str,
+        "-n", "--normal_map_dir",default="../train_datasets/stereo/normal_maps", help="path to normal map dir", type=str, # 来自稠密重建的结果
     )
     parser.add_argument(
         "-o", "--output_dir", default="../train_datasets/h5",help="path to output dir for h5 file", type=str,

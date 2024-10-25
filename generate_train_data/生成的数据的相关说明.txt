@@ -1,3 +1,5 @@
+
+# -step1------- python generate_train_data/colmap_convert.py -s train_datasets
 1. 提取特征点命令
     feat_extracton_cmd = colmap_command + " feature_extractor "\
         "--database_path " + args.source_path + "/distorted/database.db \
@@ -72,12 +74,107 @@
     注：执行该命令会更新 /data/a.db 文件，因为去畸变处理需要更新数据库中的图像路径，以指向新的去畸变后的图像。这样，在后续的稠密重建步骤中，COLMAP 将会使用这些校正后的图像来计算深度图和法向图，进而生成稠密的三维点云。		 
 			 
 			 
+5. 文件搬运
 			 
+	**
+    train_datasets/	
+		images/  
+            ...
+        sparse/   # 将原先 sparse中的文件 ====搬运====> sparse/0 中
+			0/
+			   cameras.bin
+			   images.bin 
+			   points3D.bin
+		stereo/  		 
+
+6. 	将 sparse/0/ 下面的 .bin文件翻译成 .txt文件、
+    **
+    train_datasets/	
+		images/  
+            ...
+        sparse/   # 将原先 sparse中的文件 ====搬运====> sparse/0 中
+			0/
+			   cameras.bin
+			   cameras.txt  # 新增
+			   images.bin 
+			   images.txt   # 新增
+			   points3D.bin
+			   points3D.txt # 新增
+		stereo/  		 
 			 
+7. 	稠密重建		 
+	dense_recon_cmd = colmap_command + " patch_match_stereo \
+		--workspace_path " + args.source_path + " \
+		--workspace_format COLMAP" + " \
+		--PatchMatchStereo.geom_consistency true"			 
 			 
-			 
-			 
-			 
-			 
-			 
-			 
+    train_datasets/	
+		images/  
+            ...
+        sparse/   # 将原先 sparse中的文件 ====搬运====> sparse/0 中
+			0/
+			   cameras.bin
+			   cameras.txt  
+			   images.bin 
+			   images.txt   
+			   points3D.bin
+			   points3D.txt 
+		stereo/  			 
+		   depth_maps/  # 为每张图像生成2个深度图文件
+		       <image_name>.geometric.bin   # 几何一致性（geometric）的深度估计
+			   <image_name>.photometric.bin # 光度一致性（photometric）的深度估计
+			   
+		   normal_maps/ # 为每张图像生成2个法向图
+			    <image_name>.geometric.bin 
+				<image_name>.photometric.bin
+
+# -step2- python generate_train_data/read_depth.py --depth_map_dir=train_datasets/stereo/depth_maps --normal_map_dir=train_datasets/stereo/normal_maps --output_dir=train_datasets/h5
+     # 该环节依赖  稠密重建 中的 depth_maps/ 和  normal_maps/ 中的内容!!!
+	 train_datasets/
+	    depth/    # 生成 .h 结尾的深度图
+		    ...
+        depth_image/ # 生成 .png 结尾的可视化深度图
+			...
+			
+
+# -step3- python generate_train_data/preprocess_scene.py --base_path train_datasets --scene_name scene_hou
+
+    需要读取以下文件
+	train_datasets/
+		sparse/
+		   0/
+		     cameras.txt 
+			    " 对里面的内容做些解释 "
+				CAMERA_ID: 相机唯一的标识符
+         		MODEL：相机模型的类型，这里是 PINHOLE，表示这是一个针孔相机模型，它是计算机视觉中最常用的相机模型		
+			    WIDTH：图像的宽度，这里是 2535 像素。
+				HEIGHT：图像的高度，这里是 1411 像素。
+				PARAMS[]：一个参数数组，包含了相机的内参。对于针孔相机模型，这些参数通常包括
+					焦距
+				    主点坐标
+			  points3D.txt	
+				  " 对里面的内容做些解释 "
+			      POINT3D_ID：三维点的唯一标识符。
+				  X, Y, Z：三维点在世界坐标系中的空间坐标。
+				  R, G, B：三维点的颜色信息，通常是由与其对应的二维图像中的特征点提取而来。
+				  ERROR：三维点的重投影误差，以像素为单位，这个值通常在全局束调整（Bundle Adjustment）之后更新。
+				  TRACK[]：跟踪信息，以 (IMAGE_ID, POINT2D_IDX) 的形式列出所有观测到该三维点的图像及其对应的二维特征点索引。IMAGE_ID 是图像的唯一标识符，POINT2D_IDX 是该图像中特征点的索引，用于在 images.txt 文件中查找对应的二维点信息。
+			  images.txt
+				  " 对里面的内容做些解释 "
+			        IMAGE_ID：图像的唯一标识符。
+					QW, QX, QY, QZ：四元数，表示图像的旋转（姿态）。四元数是一种紧凑且高效的方式来表示三维空间中的旋转。
+					TX, TY, TZ：平移向量，表示图像在世界坐标系中的位置。
+					CAMERA_ID：与图像关联的相机模型的标识符，指向 cameras.txt 文件中定义的相机内参。
+					IMAGE_NAME：图像文件的名称。
+					X, Y, Z：（可选）如果提供了 GPS 或其他全局定位数据，这些值可能表示图像在全局坐标系中的位置。
+					POINT2D[]：一个列表，包含图像中所有特征点的二维坐标。每个特征点的坐标以 (x, y) 的形式给出，并用括号包围。例如：POINT2D[] (X1, Y1), (X2, Y2), ...
+			  
+			  
+			  
+			  
+			  
+			  
+		depth/  # 生成 .h 结尾的深度图
+		     
+        images/ # 去畸变后的图像
+	
