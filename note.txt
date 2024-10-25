@@ -8,8 +8,8 @@ self.train_npz_root       = 'train_datasets/scene_hou/index/scene_info'   # 这�
 								         内容： 
 										      image_paths: ['images/176.jpg', 'images/177.jpg', 'images/179.jpg']      
 										      depth_paths: ['depth/176.h5',   'depth/177.h5',   'depth/179.h5'] 
-											  intrinsics  :  浮点形数据      .shape = [图像数量=3,3,3]  # 相机的内参矩阵 3*3
-											  poses       :  浮点形数据      .shape = [图像数量=3,4,4]  # 相机拍摄该张图像的位姿矩阵 4*4
+											  intrinsics  :  浮点形数据      .shape = [图像数量=3,3,3]  # 相机的内参矩阵 3*3         ==================> 粗粒度匹配时，使用
+											  poses       :  浮点形数据      .shape = [图像数量=3,4,4]  # 相机拍摄该张图像的位姿矩阵 4*4 ==============> 粗粒度匹配时，使用
 											  pair_infos  :  列表 eg:[[array([1, 0], dtype=int64) 0.7766518038102959 None],...]
 											  
 								   sene_hou_val.npz
@@ -57,7 +57,7 @@ image0, mask0, scale0 = read_megadepth_gray(
 			
 			'conf_matrix': (bs=1,6400,6400), # image0 与 image1特征图间的 “像素点乘得分”
 			
-            'T_0to1': T_0to1,  # (4, 4) 表示相机 从 位姿0 --> 位姿1 的变换矩阵
+            'T_0to1': T_0to1,  # (4, 4) 表示相机 从 位姿0 --> 位姿1 的变换矩阵 ===========================================> 和相机内参及相机位姿有密切关系!!!
             'T_1to0': T_1to0,  # (4, 4) 表示相机 从 位姿1 --> 位姿0 的变换矩阵 也就是 T_0to1 的逆矩阵!!!
             'K0': K_0,  # 相机的内参矩阵 几乎是恒定的 (3, 3)
             'K1': K_1,  # 相机的内参矩阵 几乎是恒定的 (3, 3)

@@ -1,0 +1,83 @@
+1. 提取特征点命令
+    feat_extracton_cmd = colmap_command + " feature_extractor "\
+        "--database_path " + args.source_path + "/distorted/database.db \
+        --image_path " + args.source_path + "/input \
+        --ImageReader.single_camera 1 \
+        --ImageReader.camera_model " + args.camera + " \
+        --SiftExtraction.use_gpu " + str(use_gpu)
+    注: 从 */input 文件夹下读取图像，获取其关键点/描述子等信息
+	    *.db文件中包含以下3个文件信息
+			详细划分有
+				images.txt：  包含每张图像的位姿信息，关键点也会被列出
+				points3D.txt：包含所有重建的三维点的信息
+				cameras.txt：包含相机的内参信息，例如焦距、主点坐标和畸变参数
+	**
+	train_datasets/
+		distorted/
+		   database.db  新增的文件
+		   
+2. 关键点匹配		   
+    feat_matching_cmd = colmap_command + " exhaustive_matcher \
+        --database_path " + args.source_path + "/distorted/database.db \
+        --SiftMatching.use_gpu " + str(use_gpu)
+	注：会向*.db文件中新加入一些匹配信息
+	       image_id1：第一张图像的ID。
+			point2D_idx1：第一张图像中特征点的索引。
+			image_id2：第二张图像的ID。
+			point2D_idx2：第二张图像中特征点的索引。
+			score：匹配分数，表示两个特征描述子的相似度。
+	**
+	train_datasets/
+		distorted/
+		   database.db  里面会补充一些新的信息
+		   
+3. 构建稀疏的三维点云
+    mapper_cmd = (colmap_command + " mapper \
+        --database_path " + args.source_path + "/distorted/database.db \
+        --image_path "  + args.source_path + "/input \
+        --output_path "  + args.source_path + "/distorted/sparse \
+        --Mapper.ba_global_function_tolerance=0.000001")
+		
+	注：会向*.db文件中新加入一些匹配信息	
+	三维点云：每个三维点的坐标和颜色信息，以及它在不同图像中的观测（即匹配的特征点），存储在 points3D 表中
+	
+	
+	**
+	train_datasets/
+		distorted/
+		   database.db  里面会补充一些新的信息(3d稀疏点云)
+		   sparse/0
+		     cameras.bin  # 重建的位姿文件
+			 images.bin   # 图像文件
+			 points3D.bin # 稀疏点云文件
+			 project.ini
+			 
+4. 图像的畸变校正 (步骤是在稀疏重建之后、进行稠密重建之前的一个重要环节)
+	img_undist_cmd = (colmap_command + " image_undistorter \
+		--image_path " + args.source_path + "/input \
+		--input_path " + args.source_path + "/distorted/sparse/0 \
+		--output_path " + args.source_path + " \
+		--output_type COLMAP")	
+		
+	**
+    train_datasets/	
+		images/   这个文件夹包含了去畸变后的图像。这些图像是原始图像经过校正处理后的版本，可以用于后续的稠密重建步骤。
+            ...
+        sparse/   这个文件夹包含了去畸变后的稀疏重建结果。它包含了相机的内参、外参以及稀疏的三维点云信息，这些信息是从原始的稀疏重建结果中转换而来的。
+			cameras.bin
+		    images.bin 
+			points3D.bin
+		stereo/   在稠密重建过程中，这个文件夹包含了用于立体匹配的配置文件和中间结果。例如，patch-match.cfg 文件中定义了用于块匹配的参数，如源图像和参考图像。
+			 
+    注：执行该命令会更新 /data/a.db 文件，因为去畸变处理需要更新数据库中的图像路径，以指向新的去畸变后的图像。这样，在后续的稠密重建步骤中，COLMAP 将会使用这些校正后的图像来计算深度图和法向图，进而生成稠密的三维点云。		 
+			 
+			 
+			 
+			 
+			 
+			 
+			 
+			 
+			 
+			 
+			 
