@@ -1,5 +1,6 @@
 .idea/
 train_datasets/
 train_datasets_copy/
+datasets/
 __pycache__/
 logs/

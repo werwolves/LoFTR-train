@@ -48,7 +48,7 @@ if not args.skip_matching: # go this way!!!
         --ImageReader.single_camera 1 \
         --ImageReader.camera_model " + args.camera + " \
         --SiftExtraction.use_gpu " + str(use_gpu)
-    exit_code = os.system(feat_extracton_cmd)
+    exit_code = os.system(feat_extracton_cmd) # train_datasets\distorted\database.db 含有9张图像，数量正常
     if exit_code != 0:
         logging.error(f"Feature extraction failed with code {exit_code}. Exiting.")
         exit(exit_code)

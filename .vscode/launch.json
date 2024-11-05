@@ -8,15 +8,16 @@
             "name": "Debugger: train.py",
             "type": "debugpy",
             "request": "launch",
-            "program": "generate_train_data/colmap_convert.py",
-            "args": ["-s", "train_datasets"],
+            // "program": "generate_train_data/colmap_convert.py",
+            // "args": ["-s", "train_datasets"],
 
             // "program": "generate_train_data/read_depth.py",
             // "args": ["--depth_map_dir","train_datasets/stereo/depth_maps","--normal_map_dir","train_datasets/stereo/normal_maps", "--output_dir","train_datasets/h5"],
             // "program": "generate_train_data/preprocess_scene.py",
             // "args": ["--base_path", "train_datasets", "--scene_name", "scene_hou"],
-            // "program": "train.py ",
-            // "args": ["--gpu", "1"],
+            
+            "program": "train.py ",
+            "args": ["--gpu", "1"],
             "pythonPath": "D:/anaconda/envs/eloftr_h/python.exe",
             "console": "integratedTerminal"
         }

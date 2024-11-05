@@ -1,0 +1,61 @@
+scene_hou
+  index
+     scene_info
+	     scene_hou_train.npz   **
+		    image_paths = ['images/wz0602001-5.jpg','images/wz0602001-6.jpg',..'images/wz0602001-10.jpg']
+		    depth_paths = ['depth/wz0602001-5.h5','depth/wz0602001-6.h5',..'depth/wz0602001-10.h5']
+		    intrinsics  :  浮点形数据      .shape = [图像数量=3,3,3]  # 相机的内参矩阵 3*3         ==================> 粗粒度匹配时，使用
+		    poses       :  浮点形数据      .shape = [图像数量=3,4,4]  # 相机拍摄该张图像的位姿矩阵 4*4 ==============> 粗粒度匹配时，使用
+		    pair_infos  :  列表 eg:[[array([1, 0], dtype=int64) 0.7766518038102959 None],...]
+		 scene_hou_test.npz
+		    ...
+		 scene_hou_val.npz
+		    ...
+	 trainvaltest_list
+	    train_list.txt   "scene_hou_train" # 这个可以是一个多行文本，就列表  **
+		test_list.txt    "scene_hou_test"
+		val_list.txt     "scene_hou_val"
+  train
+	 images
+		wz0602001-5.jpg
+	    wz0602001-6.jpg
+		wz0602001-9.jpg
+		wz0602001-10.jpg
+	 depth
+	    wz0602001-5.h5
+	    wz0602001-6.h5
+		wz0602001-9.h5
+		wz0602001-10.h5
+  test
+    ...
+  val
+    ...
+	
+#----------------------------------------------------------------------------------------------
+datasets/     ======> 数据根目录  
+    Wz***1/
+	   input/
+	      放置该层架中的图像
+       scene_hou/
+           index/
+               scene_info/
+                  scene_hou_train.npz 
+                  scene_hou_test.npz  
+                  scene_hou_val.npz   
+
+               trainvaltest_list/
+                   train_list.txt    # "scene_hou_train"
+                   test_list.txt     # "scene_hou_test"
+                   val_list.txt      # "scene_hou_val"
+           train/
+              depths/
+                 <图像1名称>.h5
+                 <图像2名称>.h5
+                 ...
+              images/
+                 <图像1名称>.jpg
+                 <图像2名称>.jpg
+                 ...                 
+
+           <!-- test/
+           val/ -->
