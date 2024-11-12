@@ -1,0 +1,30 @@
+# 记录下 LoFTR 该工程对训练数据目录的要求:
+
+train_datasets/scene_hou
+                 index/
+				    scene_info/
+					    scene_hou_train.npz
+						    """ 这里面记录这使用 深度图的具体哪一张
+							                     普通图的具体哪一张
+												 相机的内参矩阵
+												 相机的位姿矩阵
+												 图像的配对信息等等
+							"""
+						scene_hou_val.npz
+						scene_hou_test.npz
+					trainvaltest_list/
+					    train_list.txt   # 里面记录着 scene_info/ 中所属的npz文件名
+						val_list.txt
+						test_list.txt
+				 train/
+				     depths/   # "深度图"
+					    im1.h5
+						im2.h5
+						...
+                     images/   # "普通图"
+						im1.jpg
+						im2.jpg
+						...
+				 val/
+				 test/
+				 

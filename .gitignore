@@ -4,3 +4,4 @@ train_datasets_copy/
 datasets/
 __pycache__/
 logs/
+tot_dataset/
