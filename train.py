@@ -35,9 +35,8 @@ def parse_args():
     # check documentation: https://pytorch-lightning.readthedocs.io/en/latest/common/trainer.html#trainer-flags
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument(
-        '--data_cfg_path', type=str, default='configs\data\scene_hou.py', help='data config path')
-    # parser.add_argument(
-    #     '--data_cfg_path', type=str, default='configs\data\scene_book_spine.py', help='data config path')
+        # '--data_cfg_path', type=str, default='configs\data\scene_hou.py', help='data config path')
+        '--data_cfg_path', type=str, default='configs\data\scene_book_spine.py', help='data config path')
     parser.add_argument(
         '--main_cfg_path', type=str, default="configs/loftr/outdoor/loftr_ds_dense.py",help='main config path')
     parser.add_argument(

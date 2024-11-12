@@ -47,6 +47,11 @@ class RandomConcatSampler(Sampler):
         for d_idx in range(self.n_subset):
             low = 0 if d_idx==0 else self.data_source.cumulative_sizes[d_idx-1]
             high = self.data_source.cumulative_sizes[d_idx]
+            # TODO: fix low == high ' bug!!
+            if low == high:
+                low = max(0, low-1)
+            if low == high:
+                hign = min(max(self.data_source.cumulative_sizes), high+1)
             if self.subset_replacement:
                 rand_tensor = torch.randint(low, high, (self.n_samples_per_subset, ),
                                             generator=self.generator, dtype=torch.int64)
