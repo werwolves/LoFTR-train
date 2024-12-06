@@ -7,10 +7,10 @@ self.train_npz_root       = 'train_datasets/scene_hou/index/scene_info'   # 这�
                                    sene_hou_train.npz     （标记1）
 								         内容： 
 										      image_paths: ['images/176.jpg', 'images/177.jpg', 'images/179.jpg']      
-										      depth_paths: ['depth/176.h5',   'depth/177.h5',   'depth/179.h5'] 
+										      depth_paths: ['depth/176.h5',   'depth/177.h5',   'depth/179.h5']                      ==================> 粗粒度匹配时，使用
 											  intrinsics  :  浮点形数据      .shape = [图像数量=3,3,3]  # 相机的内参矩阵 3*3         ==================> 粗粒度匹配时，使用
 											  poses       :  浮点形数据      .shape = [图像数量=3,4,4]  # 相机拍摄该张图像的位姿矩阵 4*4 ==============> 粗粒度匹配时，使用
-											  pair_infos  :  列表 eg:[[array([1, 0], dtype=int64) 0.7766518038102959 None],...]
+											  pair_infos  :  列表 eg:[[array([1, 0], dtype=int64) 0.7766518038102959 None],...]      ==================> 粗粒度匹配时，使用
 											  
 								   sene_hou_val.npz
 								          ...
@@ -140,4 +140,14 @@ Tx  Ty  Tz  是平移向量的分量，  表示相机坐标系的原点相对于
 
 
 
+# cameras.txt                                     相机的内在参数
+CAMERA_ID,      MODEL,        WIDTH,      HEIGHT,   PARAMS[]
+第一个摄像头, 针孔摄像头, 相机图像宽度, ...高度,     x焦距,     y焦距     图像中心x  图像中心y
+    1          PINHOLE         2506        1396    10857.21    12204.20      1253      698
+
+# point3D.txt
+POINT3D_ID,    X,    Y,     Z,  R,  G,  B, ERROR,   TRACK[] as (IMAGE_ID, POINT2D_IDX)
+   3013     5.31   1.2  67.80  46  74  111 2.40e-09 8 7200  9 6263
+   3695     6.51 -0.86 141.26 149 157  196 2.60e-09 6 8692 10 6775 2 8684
+   3599     4.30  1.02  55.75  59  81  118 8.47e-09 8 4113  2 633
 
